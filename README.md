@@ -1,13 +1,35 @@
-# minishell 📚
+# 🐚 minishell — comprendre ce qui se passe derrière un shell
 
-minishell - 2022 (Common Core).
-Rewrite a simple shell using bash as reference.
+> Construire une petite interface de commande en C, du texte saisi jusqu’à l’exécution des processus.
 
-- Actual Status : validated (Linux bash compliant).
-- Result : 101% (30/09/2021)
+![Démonstration de minishell](./minishell.gif)
 
-[Watch](https://youtu.be/950xRbIqjUo)
+## 🎯 Le défi
 
-![minishell](https://github.com/malatinipro/minishell/assets/77189438/819fa3d3-f280-445a-a36b-8f0b134f6893)
-<img width="1434" alt="norminette" src="https://github.com/malatinipro/minishell/assets/77189438/4136cb4c-9de3-49c8-aac7-19cd615477af">
-<img width="1425" alt="compilation" src="https://github.com/malatinipro/minishell/assets/77189438/0044fe6f-7461-44d3-bcde-80bed05eeb52">
+Minishell est un shell pédagogique inspiré de Bash. Il lit les commandes, les découpe, interprète une partie de la syntaxe, puis exécute les commandes intégrées ou les programmes disponibles dans l’environnement.
+
+L’implémentation couvre les built-ins usuels (`echo`, `cd`, `pwd`, `export`, `unset`, `env`, `exit`), les pipes, les redirections et les here-documents. Ce n’est pas un remplacement complet de Bash : l’objectif est de comprendre les mécanismes essentiels.
+
+## 🧠 Notions travaillées
+
+- analyse lexicale et parsing d’une mini-syntaxe;
+- environnement et expansion des variables;
+- `fork`, `execve`, `wait`, pipes et descripteurs;
+- redirections, here-documents et signaux;
+- gestion des erreurs, codes de retour et libération de structures.
+
+## 🛠️ Compiler et essayer
+
+```sh
+cd minishell
+make
+./minishell
+```
+
+La compilation utilise GNU Readline. Selon le système, il peut être nécessaire d’installer cette dépendance et d’adapter ses chemins d’inclusion.
+
+La fiche de correction archivée est disponible dans [`minishell/Minishell_grille_correction.pdf`](./minishell/Minishell_grille_correction.pdf).
+
+## 📅 Repère historique
+
+Projet du Common Core. Le README d’origine mêlait la mention **« 2022 »** et un résultat **101 % daté du 30 septembre 2021**; la période exacte est donc à confirmer. Le score est historique et lié au barème de validation de l’époque.

@@ -1,18 +1,25 @@
-name: tests ubuntu
+name: Build and smoke tests
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [master]
   pull_request:
-    branches: [ "master" ]
+    branches: [master]
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v3
-    - name: mandatory tests
-      run: cd minishell; make;
-      shell: bash
+      - uses: actions/checkout@v4
+      - name: Install Readline headers
+        run: sudo apt-get update && sudo apt-get install --yes libreadline-dev
+      - name: Build with GCC
+        run: make -C minishell CC=gcc fclean all
+      - name: Verify non-interactive invocation exits cleanly
+        run: |
+          set +e
+          ./minishell/minishell </dev/null > /tmp/minishell-output.txt 2>&1
+          status=$?
+          set -e
+          test "$status" -eq 0
+          grep -q 'exit$' /tmp/minishell-output.txt

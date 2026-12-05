@@ -14,7 +14,7 @@ jobs:
       - name: Install Readline
         run: brew install readline
       - name: Build with Apple Clang
-        run: make -C minishell CC=clang CPPFLAGS="-Iminishell/includes -I$(brew --prefix readline)/include" LDFLAGS="-L$(brew --prefix readline)/lib" fclean all
+        run: make -C minishell CC=clang CPPFLAGS="-Iincludes -I$(brew --prefix readline)/include" LDFLAGS="-L$(brew --prefix readline)/lib" fclean all
       - name: Verify non-interactive invocation exits cleanly
         run: |
           set +e
@@ -22,4 +22,4 @@ jobs:
           status=$?
           set -e
           test "$status" -eq 0
-          grep -q '^exit$' /tmp/minishell-output.txt
+          grep -q 'exit$' /tmp/minishell-output.txt

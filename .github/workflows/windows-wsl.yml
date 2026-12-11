@@ -1,0 +1,42 @@
+name: Windows WSL build and tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-wsl:
+    name: Windows runner (Ubuntu 24.04 via WSL)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install Ubuntu 24.04 on WSL
+        uses: Ubuntu/WSL/.github/actions/wsl-install@c1984d32aea99733825250f86df5f9f6d7e284c3
+        with:
+          distro: Ubuntu-24.04
+      - name: Check out the exact commit inside WSL
+        uses: Ubuntu/WSL/.github/actions/wsl-checkout@c1984d32aea99733825250f86df5f9f6d7e284c3
+        with:
+          distro: Ubuntu-24.04
+          working-dir: ~/src/minishell
+      - name: Build and run the project checks
+        uses: Ubuntu/WSL/.github/actions/wsl-bash@c1984d32aea99733825250f86df5f9f6d7e284c3
+        with:
+          distro: Ubuntu-24.04
+          working-dir: ~/src/minishell
+          exec: |
+            set -euo pipefail
+            sudo apt-get update
+            sudo apt-get install --yes build-essential libreadline-dev
+            git config --global core.autocrlf false
+            make -C minishell CC=gcc fclean all
+            set +e
+            ./minishell/minishell </dev/null > /tmp/minishell-output.txt 2>&1
+            status=$?
+            set -e
+            test "$status" -eq 0
+            grep -q 'exit$' /tmp/minishell-output.txt

@@ -1,2 +1,5 @@
-*/*.o
-*/*minishell
+*.o
+minishell/minishell
+*.a
+*.so
+*.dylib

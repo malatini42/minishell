@@ -12,92 +12,50 @@
 
 #include <minishell.h>
 
-int	sub_execute_cd_args(t_cmd_elem *elem, t_mem *mem, char *current_path)
+static int	change_directory(char *path, bool print, t_mem *mem)
 {
-	char	*new_pwd;
+	char	*old;
+	char	*current;
 
-	new_pwd = NULL;
-	if (chdir(elem->args[1]) == -1)
+	old = getcwd(NULL, 0);
+	if (chdir(path) < 0)
 	{
-		ft_putstr_fd("minishell: cd: ", 2);
-		ft_putstr_fd(elem->args[1], 2);
-		ft_putstr_fd(": No such file or directory\n", 2);
-		push_ret_elem(mem, 127);
+		perror(path);
+		free(old);
 		return (1);
 	}
-	else
-	{
-		new_pwd = getcwd(NULL, 0);
-		replace_value_in_env("OLDPWD", current_path, mem);
-		replace_value_in_env("PWD", new_pwd, mem);
-		push_ret_elem(mem, 0);
-		free(new_pwd);
-		return (0);
-	}
+	current = getcwd(NULL, 0);
+	if (old)
+		set_value_in_env("OLDPWD", old, mem);
+	if (current)
+		set_value_in_env("PWD", current, mem);
+	free(old);
+	free(current);
+	if (print)
+		return (ft_exec_pwd(mem));
 	return (0);
 }
 
-int	execute_cd_args(t_cmd_elem *elem, t_mem *mem, char *current_path)
+int	ft_exec_cd(t_cmd_elem *cmd, t_mem *mem)
 {
-	int		ret;
-	char	*new_pwd;
+	char	*path;
+	bool	back;
+	int		status;
 
-	ret = 0;
-	new_pwd = NULL;
-	if (elem->args_len > 2)
+	if (cmd->args_len > 2)
 		return (d_err_p_ret("minishell: cd: too many arguments\n", mem, 1, 2));
-	if (elem->args[1][0] != '-')
-		return (sub_execute_cd_args(elem, mem, current_path));
+	back = cmd->args[1] && !ft_strcmp(cmd->args[1], "-");
+	if (back)
+		path = find_value_in_env("OLDPWD", mem);
+	else if (!cmd->args[1])
+		path = find_value_in_env("HOME", mem);
 	else
-	{
-		new_pwd = find_value_in_env("OLDPWD", mem);
-		replace_value_in_env("PWD", new_pwd, mem);
-		replace_value_in_env("OLDPWD", current_path, mem);
-		chdir(new_pwd);
-		push_ret_elem(mem, 0);
-		return (0);
-	}
-	if (new_pwd)
-		free(new_pwd);
-	new_pwd = NULL;
-	return (ret);
-}
-
-int	execute_cd_no_arg(t_mem *mem)
-{
-	char	*home;
-	char	*current_wd;
-
-	home = find_value_in_env("HOME", mem);
-	current_wd = getcwd(NULL, 0);
-	chdir(home);
-	set_value_in_env("PWD", home, mem);
-	set_value_in_env("OLDPWD", current_wd, mem);
-	if (home)
-	{
-		free(home);
-		home = NULL;
-	}
-	if (current_wd)
-	{
-		free(current_wd);
-		current_wd = NULL;
-	}
-	push_ret_elem(mem, 0);
-	return (0);
-}
-
-int	ft_exec_cd(t_cmd_elem *elem, t_mem *mem)
-{
-	int		i;
-	char	*current_path;
-
-	i = 0;
-	current_path = getcwd(NULL, 0);
-	if (elem->args_len == 1)
-		i = execute_cd_no_arg(mem);
-	else
-		i = execute_cd_args(elem, mem, current_path);
-	free(current_path);
-	return (i);
+		path = ft_strdup(cmd->args[1], mem);
+	if (!path && back)
+		return (d_err_p_ret("minishell: cd: OLDPWD not set\n", mem, 1, 2));
+	if (!path)
+		return (d_err_p_ret("minishell: cd: HOME not set\n", mem, 1, 2));
+	status = change_directory(path, back, mem);
+	free(path);
+	return (status);
 }

@@ -50,7 +50,7 @@ void	push_file_elem(t_cmd_elem *e, char **buf, bool quotes, enum e_r type)
 	if (!f)
 		exit(EXIT_FAILURE);
 	f->path = *buf;
-	f->fd = 0;
+	f->fd = -1;
 	f->next = NULL;
 	f->quotes = quotes;
 	f->redir_type = type;
@@ -79,7 +79,7 @@ int	set_redir_type(char *l, int i, t_cmd_elem *e, t_mem *mem)
 	else
 	{
 		e->redir_type = R_NONE;
-		push_ret_elem(mem, 2);
+		mem->status = 2;
 		return (-2);
 	}
 	return (e->redir_type);
@@ -88,18 +88,12 @@ int	set_redir_type(char *l, int i, t_cmd_elem *e, t_mem *mem)
 int	check_cmd(t_cmd *cmd)
 {
 	t_cmd_elem	*elem;
-	t_cmd_elem	*prev;
 
 	elem = cmd->first;
-	prev = NULL;
 	while (elem)
 	{
 		if (elem->args_len <= 0 && !elem->file->first)
 			return (-1);
-		if (prev && (elem->args_len <= 0
-				&& !elem->file->first) && prev->is_piped)
-			return (-1);
-		prev = elem;
 		elem = elem->next;
 	}
 	return (1);

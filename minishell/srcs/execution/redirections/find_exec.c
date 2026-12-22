@@ -12,78 +12,60 @@
 
 #include <minishell.h>
 
-char	*loop_in_paths(t_cmd_elem *elem, char **splitted, char *bin)
+static char	*candidate(char *start, int len, char *name, t_mem *mem)
 {
-	int				i;
-	int				fd;
-	struct stat		s;
+	char	*path;
 
-	i = 0;
-	while (splitted && splitted[i])
-	{
-		bin = (char *)ft_calloc(sizeof(char), (ft_strlen(splitted[i])
-					+ ft_strlen(elem->args[0]) + 2));
-		if (!bin)
-			return (NULL);
-		ft_strcpy(bin, splitted[i]);
-		ft_strcat(bin, "/");
-		ft_strcat(bin, elem->args[0]);
-		fd = open(bin, O_RDONLY);
-		if (fstat(fd, &s) != -1)
-		{
-			close(fd);
-			return (bin);
-		}
-		free(bin);
-		i++;
-	}
-	return (NULL);
+	if (!len)
+		return (ft_strdup(name, mem));
+	path = ft_calloc(len + ft_strlen(name) + 2, 1);
+	if (!path)
+		failure(1, mem);
+	ft_memcpy(path, start, len);
+	path[len] = '/';
+	ft_strcpy(path + len + 1, name);
+	return (path);
 }
 
-char	*find_absolute_path(t_cmd_elem *elem, t_mem *mem)
+static char	*search_path(char *paths, char *name, t_mem *mem)
 {
-	char	*bin;
-	char	**splitted_paths;
-	char	*env_paths;
+	char		*path;
+	char		*fallback;
+	int			len;
+	struct stat	info;
 
-	bin = NULL;
-	env_paths = find_value_in_env("PATH", mem);
-	if (!env_paths)
+	fallback = NULL;
+	while (paths)
 	{
-		return (bin);
+		len = 0;
+		while (paths[len] && paths[len] != ':')
+			len++;
+		path = candidate(paths, len, name, mem);
+		if (!stat(path, &info) && S_ISREG(info.st_mode))
+		{
+			if (!access(path, X_OK))
+				return (free(fallback), path);
+			if (!fallback)
+				fallback = ft_strdup(path, mem);
+		}
+		free(path);
+		if (!paths[len])
+			break ;
+		paths += len + 1;
 	}
-	splitted_paths = ft_split(env_paths, ':');
-	bin = loop_in_paths(elem, splitted_paths, bin);
-	free(env_paths);
-	free_tab(splitted_paths);
-	return (bin);
+	return (fallback);
 }
 
 char	*find_exec(t_cmd_elem *elem, t_mem *mem)
 {
-	char	*s;
-	int		fd;
+	t_env_elem	*paths;
+	char		*name;
 
-	s = NULL;
-	if (!elem || elem->args_len == 0)
+	name = elem->args[0];
+	if (!*name)
 		return (NULL);
-	if (is_builtin(elem->args[0]) == true)
-		return (ft_strdup("", mem));
-	else if (ft_strchr(elem->args[0], '/') || elem->args[0][0] == '.')
-	{
-		s = ft_strdup(elem->args[0], mem);
-		fd = open(s, O_RDONLY, 0644);
-		if (fd < 0)
-		{
-			ft_putstr_fd("minishell: ", 2);
-			ft_putstr_fd(s, 2);
-			ft_putstr_fd(": No such file or directory\n", 2);
-			push_ret_elem(mem, 127);
-			free(s);
-			s = NULL;
-		}
-	}
-	else
-		s = find_absolute_path(elem, mem);
-	return (s);
+	paths = find_key_in_env("PATH", mem);
+	if (ft_strchr(name, '/') || !paths)
+		return (ft_strdup(name, mem));
+	return (search_path(paths->value, name, mem));
 }

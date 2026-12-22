@@ -61,6 +61,6 @@ int	ft_exec_unset(t_cmd_elem *elem, t_mem *mem)
 			i++;
 		}
 	}
-	push_ret_elem(mem, 0);
+	mem->status = 0;
 	return (0);
 }

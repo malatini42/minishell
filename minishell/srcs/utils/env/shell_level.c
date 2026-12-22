@@ -12,32 +12,22 @@
 
 #include <minishell.h>
 
-int	increment_shell_level(t_env_elem *elem, t_mem *mem)
-{
-	int		new_value;
-	int		ret;
-	char	*itoa;
-
-	ret = 0;
-	new_value = 0;
-	if (!ft_strcmp(elem->key, "SHLVL"))
-	{
-		new_value = ft_atoi(elem->value, false);
-		new_value++;
-		itoa = ft_itoa(new_value, mem);
-		set_value_in_env(elem->key, itoa, mem);
-		free(itoa);
-		ret = 1;
-	}
-	return (ret);
-}
-
 int	loop_for_shell_level(t_mem *mem)
 {
-	t_env_elem	*elem;
+	char	*value;
+	int		level;
+	int		i;
 
-	elem = mem->env_list->first;
-	while (elem && !increment_shell_level(elem, mem))
-		elem = elem->next;
+	value = find_value_in_env("SHLVL", mem);
+	i = 0;
+	level = 0;
+	while (value && ft_isdigit(value[i]) && level < 1000)
+		level = level * 10 + value[i++] - '0';
+	if (level >= 999 || (value && value[i]))
+		level = 0;
+	free(value);
+	value = ft_itoa(level + 1, mem);
+	set_value_in_env("SHLVL", value, mem);
+	free(value);
 	return (1);
 }

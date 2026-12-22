@@ -12,32 +12,6 @@
 
 #include <minishell.h>
 
-void	free_file_list(t_file_list *file)
-{
-	t_file_elem	*elem;
-	t_file_elem	*tmp;
-
-	if (!file)
-		return ;
-	elem = file->first;
-	tmp = elem;
-	while (tmp)
-	{
-		tmp = elem->next;
-		free(elem->path);
-		free(elem);
-		elem = tmp;
-	}
-	if (file->first)
-	{
-		free(file->first);
-		file->first = NULL;
-	}
-	if (file)
-		free(file);
-	return ;
-}
-
 void	free_file_list_no_exit(t_file_list *file)
 {
 	t_file_elem	*elem;
@@ -66,7 +40,7 @@ void	free_file_list_no_exit(t_file_list *file)
 	return ;
 }
 
-void	free_cmd_no_exit(t_cmd *cmd)
+void	free_cmd(t_cmd *cmd)
 {
 	t_cmd_elem	*elem;
 	t_cmd_elem	*tmp;
@@ -81,33 +55,6 @@ void	free_cmd_no_exit(t_cmd *cmd)
 		free_tab(elem->args);
 		if (elem->path != 0)
 			free(elem->path);
-		free(elem);
-		elem = NULL;
-		elem = tmp;
-	}
-	if (cmd)
-		free(cmd);
-	cmd = NULL;
-	return ;
-}
-
-void	free_cmd(t_cmd *cmd)
-{
-	t_cmd_elem	*elem;
-	t_cmd_elem	*tmp;
-
-	elem = cmd->first;
-	tmp = elem;
-	while (tmp)
-	{
-		if (elem->file)
-			free_file_list(elem->file);
-		tmp = elem->next;
-		if (elem->file)
-		{
-			free_file_list(elem->file);
-		}
-		free_tab(elem->args);
 		free(elem);
 		elem = NULL;
 		elem = tmp;

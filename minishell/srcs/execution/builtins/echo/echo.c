@@ -59,7 +59,7 @@ int	ft_exec_echo(t_cmd_elem *elem, t_mem *mem)
 	if (elem->args_len < 2)
 	{
 		ft_putstr_fd("\n", 1);
-		push_ret_elem(mem, 0);
+		mem->status = 0;
 		return (0);
 	}
 	i = 1;
@@ -67,7 +67,7 @@ int	ft_exec_echo(t_cmd_elem *elem, t_mem *mem)
 		i++;
 	if ((echo_args(elem, i)) < 0)
 	{
-		push_ret_elem(mem, 0);
+		mem->status = 0;
 		return (0);
 	}
 	return (0);

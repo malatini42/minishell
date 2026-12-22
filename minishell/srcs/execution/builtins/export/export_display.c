@@ -70,35 +70,3 @@ int	ft_export_no_arg(t_mem *mem)
 	free_env_list(cpy);
 	return (ret);
 }
-
-bool	found_char(char *str, char c)
-{
-	bool	found;
-	int		i;
-
-	i = 0;
-	found = false;
-	while (str[i])
-	{
-		if (str[i] == c)
-			found = true;
-		i++;
-	}
-	return (found);
-}
-
-bool	check_append(char *str)
-{
-	int		i;
-	bool	append;
-
-	i = 0;
-	append = false;
-	while (str[i])
-	{
-		if (str[i] == '+' && str[i + 1] && str[i + 1] == '=')
-			append = true;
-		i++;
-	}
-	return (append);
-}

@@ -6,7 +6,6 @@ SRC := ./srcs/main/main.c \
 	./srcs/parsing/parsing_utils1.c \
 	./srcs/parsing/parsing_utils2.c \
 	./srcs/parsing/parse_main_utils.c \
-	./srcs/parsing/parse_errors.c \
 	./srcs/execution/builtins/cd/cd.c \
 	./srcs/execution/builtins/echo/echo.c \
 	./srcs/execution/builtins/env/env.c \
@@ -26,12 +25,10 @@ SRC := ./srcs/main/main.c \
 	./srcs/execution/exec/exec_builtins.c \
 	./srcs/execution/exec/exec_env.c \
 	./srcs/execution/exec/close_fd.c \
-	./srcs/execution/exec/set_path.c \
 	./srcs/utils/error/error.c \
 	./srcs/utils/signals/signals.c \
 	./srcs/utils/basics/is_redirection.c \
 	./srcs/utils/basics/basics.c \
-	./srcs/utils/basics/split.c \
 	./srcs/utils/basics/itoa.c \
 	./srcs/utils/display/ascii_art.c \
 	./srcs/utils/free/free_struct.c \
@@ -39,9 +36,7 @@ SRC := ./srcs/main/main.c \
 	./srcs/utils/env/env_init.c \
 	./srcs/utils/env/env_keys.c \
 	./srcs/utils/env/env_values.c \
-	./srcs/utils/env/shell_level.c \
-	./srcs/utils/codes/return_codes.c \
-	./srcs/utils/codes/return_codes_list.c
+	./srcs/utils/env/shell_level.c
 
 HEAD := ./includes
 OBJS := $(SRC:.c=.o)
@@ -50,6 +45,13 @@ NAME := minishell
 
 CC ?= cc
 CPPFLAGS += -I$(HEAD)
+ifeq ($(shell uname -s),Darwin)
+READLINE_PREFIX ?= $(shell brew --prefix readline 2>/dev/null)
+ifneq ($(READLINE_PREFIX),)
+CPPFLAGS += -I$(READLINE_PREFIX)/include
+LDFLAGS += -L$(READLINE_PREFIX)/lib
+endif
+endif
 CFLAGS ?= -Wall -Wextra -Werror
 LDFLAGS ?=
 LDLIBS ?= -lreadline -lncurses
@@ -72,6 +74,10 @@ clean:
 fclean: clean
 	$(RM) $(NAME)
 
-re: fclean all
+test: all
+	python3 tests/test_shell.py
 
-.PHONY: all clean fclean re readline
+re: fclean
+	$(MAKE) all
+
+.PHONY: test all clean fclean re readline

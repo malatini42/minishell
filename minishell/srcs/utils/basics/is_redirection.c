@@ -66,13 +66,19 @@ bool	is_redir(char c)
 
 void	ft_putstr_fd(char *s, int fd)
 {
-	int		i;
+	ssize_t	n;
+	int		left;
 
-	i = 0;
-	if (s)
+	left = ft_strlen(s);
+	while (left > 0)
 	{
-		while (s[i])
-			write(fd, &s[i++], 1);
+		n = write(fd, s, left);
+		if (n < 0 && errno == EINTR)
+			continue ;
+		if (n <= 0)
+			return ;
+		s += n;
+		left -= n;
 	}
 	return ;
 }

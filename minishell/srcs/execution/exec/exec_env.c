@@ -34,7 +34,7 @@ char	*flatten_env_var(t_env_elem *e, t_mem *mem)
 
 	ret = NULL;
 	total_len = ft_strlen(e->key) + 1 + ft_strlen(e->value) + 1;
-	ret = (char *)malloc(sizeof(char *) * total_len);
+	ret = (char *)malloc(total_len);
 	if (!ret)
 		failure(-1, mem);
 	i = ft_strlen(e->key);
@@ -76,9 +76,10 @@ char	**ft_env_string_tab(t_env_list *env, t_mem *mem)
 	elem = env->first;
 	while (elem)
 	{
-		ret[i] = flatten_env_var(elem, mem);
-		i++;
+		if (elem->value && elem->display)
+			ret[i++] = flatten_env_var(elem, mem);
 		elem = elem->next;
 	}
+	ret[i] = NULL;
 	return (ret);
 }

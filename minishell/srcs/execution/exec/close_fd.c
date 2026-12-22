@@ -12,42 +12,28 @@
 
 #include <minishell.h>
 
-int	ft_close_pipes(t_mem *mem)
+void	close_fd(int *fd)
 {
-	int			ret;
-	t_cmd_elem	*cmd_elem;
-
-	cmd_elem = mem->cmd->first;
-	while (cmd_elem)
-	{
-		if (cmd_elem->is_piped)
-		{
-			close(cmd_elem->pipe[0]);
-			close(cmd_elem->pipe[1]);
-		}
-		cmd_elem = cmd_elem->next;
-	}
-	ret = 0;
-	return (ret);
+	if (*fd >= 0)
+		close(*fd);
+	*fd = -1;
 }
 
 int	close_all_fds(t_mem *mem)
 {
-	t_cmd_elem	*cmd_elem;
-	t_file_elem	*file_elem;
-	int			ret;
+	t_cmd_elem	*cmd;
+	t_file_elem	*file;
 
-	ret = -1;
-	cmd_elem = mem->cmd->first;
-	while (cmd_elem)
+	cmd = mem->cmd->first;
+	while (cmd)
 	{
-		file_elem = cmd_elem->file->first;
-		while (file_elem)
+		file = cmd->file->first;
+		while (file)
 		{
-			close(file_elem->fd);
-			file_elem = file_elem->next;
+			close_fd(&file->fd);
+			file = file->next;
 		}
-		cmd_elem = cmd_elem->next;
+		cmd = cmd->next;
 	}
-	return (ret);
+	return (0);
 }

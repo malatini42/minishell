@@ -79,20 +79,18 @@ bool	replace_value_in_env(char *key, char *value, t_mem *mem)
 
 void	set_value_in_env(char *key, char *value, t_mem *mem)
 {
-	bool		did_replace;
-	bool		display_option;
 	t_env_elem	*elem;
 
-	display_option = true;
 	elem = find_key_in_env(key, mem);
-	if (!elem)
+	if (elem)
+	{
+		replace_value_in_env(key, value, mem);
+		elem->display = true;
 		return ;
-	did_replace = replace_value_in_env(key, value, mem);
-	mem->no_display_temp = display_option;
+	}
+	mem->no_display_temp = true;
 	mem->temp = mem->env_list;
-	if (!did_replace)
-		push_env_var(key, value, mem);
-	return ;
+	push_env_var(ft_strdup(key, mem), ft_strdup(value, mem), mem);
 }
 
 void	init_env_list(t_mem *mem, bool env_set)
@@ -114,9 +112,9 @@ void	init_env_list(t_mem *mem, bool env_set)
 	}
 	else
 	{
-		set_value_in_env(ft_strdup("PWD", mem), getcwd(NULL, 0), mem);
-		set_value_in_env(ft_strdup("SHLVL", mem), ft_strdup("1", mem), mem);
+		mem->temp = mem->env_list;
+		mem->no_display_temp = true;
+		push_env_var(ft_strdup("PWD", mem), getcwd(NULL, 0), mem);
 		add_key_no_value("OLDPWD", mem);
 	}
-	return ;
 }

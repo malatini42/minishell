@@ -14,7 +14,6 @@
 
 int	exec_build(t_cmd_elem *elem, t_mem *mem)
 {
-	push_ret_elem(mem, 0);
 	if (elem->args && !ft_strcmp(elem->args[0], "cd"))
 		return (ft_exec_cd(elem, mem));
 	if (elem->args && !ft_strcmp(elem->args[0], "echo"))

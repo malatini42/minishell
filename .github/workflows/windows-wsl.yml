@@ -1,9 +1,6 @@
 name: Windows WSL build and tests
 
-on:
-  pull_request:
-  push:
-    branches: [master]
+on: workflow_dispatch
 
 permissions:
   contents: read
@@ -31,12 +28,6 @@ jobs:
           exec: |
             set -euo pipefail
             sudo apt-get update
-            sudo apt-get install --yes build-essential libreadline-dev
+            sudo apt-get install --yes build-essential libreadline-dev python3
             git config --global core.autocrlf false
-            make -C minishell CC=gcc fclean all
-            set +e
-            ./minishell/minishell </dev/null > /tmp/minishell-output.txt 2>&1
-            status=$?
-            set -e
-            test "$status" -eq 0
-            grep -q 'exit$' /tmp/minishell-output.txt
+            make -C minishell CC=gcc fclean all test

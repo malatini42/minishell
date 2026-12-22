@@ -12,49 +12,28 @@
 
 #include <minishell.h>
 
-int	end_heredoc(int pid, t_file_elem *f, int *heredoc_pipe)
+static int	collect(t_file_elem *f, t_mem *mem)
 {
-	int	ret;
+	char	*line;
+	char	*expanded;
 
-	g_sig_var.heredoc = false;
-	waitpid(pid, &ret, 0);
-	signal(SIGQUIT, &s_quit);
-	ret = WEXITSTATUS(ret);
-	f->fd = heredoc_pipe[0];
-	if (ret == 0)
-	{
-		close(heredoc_pipe[1]);
-		return (1);
-	}
-	close(heredoc_pipe[1]);
-	return (0);
-}
-
-void	loop_heredoc(char *line, t_mem *mem, t_file_elem *f, int *heredoc_pipe)
-{
-	char	*temp;
-
+	signal(SIGINT, SIG_DFL);
 	while (true)
 	{
-		line = readline("> ");
+		line = read_shell_line("> ");
 		if (!line)
-		{
-			ft_putstr_fd("minishell: avertissement : « here-document »\n", 2);
-			break ;
-		}
+			return (d_err_p_ret("minishell: unexpected EOF in heredoc\n",
+					mem, 0, 2));
 		if (!ft_strcmp(line, f->path))
-		{
-			free(line);
-			break ;
-		}
-		if (!f->quotes)
-		{
-			temp = line;
-			line = expand_line(line, mem, 0, NULL);
-			free(temp);
-		}
-		write(heredoc_pipe[1], line, ft_strlen(line));
-		write(heredoc_pipe[1], "\n", 1);
+			return (free(line), 0);
+		expanded = line;
+		if (!f->quotes && ft_strchr(line, '$'))
+			expanded = expand_line(line, mem, 0, NULL);
+		if (write(f->fd, expanded, ft_strlen(expanded)) != ft_strlen(expanded)
+			|| write(f->fd, "\n", 1) != 1)
+			return (1);
+		if (expanded != line)
+			free(expanded);
 		free(line);
 	}
 }
@@ -62,20 +41,49 @@ void	loop_heredoc(char *line, t_mem *mem, t_file_elem *f, int *heredoc_pipe)
 int	ft_heredoc(t_file_elem *f, t_mem *mem)
 {
 	int		pid;
-	int		heredoc_pipe[2];
-	char	*line;
+	int		status;
+	char	path[32];
 
-	line = NULL;
-	pipe(heredoc_pipe);
-	signal(SIGQUIT, &s_quit_hd);
-	g_sig_var.heredoc = true;
+	ft_strcpy(path, "/tmp/minishell-XXXXXX");
+	f->fd = mkstemp(path);
+	if (f->fd < 0 || unlink(path) < 0)
+		return (1);
 	pid = fork();
-	g_sig_var.pid = pid;
 	if (pid == 0)
+		exit(collect(f, mem));
+	if (pid < 0)
+		return (1);
+	while (waitpid(pid, &status, 0) < 0)
+		if (errno != EINTR)
+			return (1);
+	if (WIFSIGNALED(status))
+		return (128 + WTERMSIG(status));
+	if (lseek(f->fd, 0, SEEK_SET) < 0)
+		return (1);
+	return (WEXITSTATUS(status));
+}
+
+int	prepare_heredocs(t_mem *mem)
+{
+	t_cmd_elem	*cmd;
+	t_file_elem	*file;
+	int			status;
+
+	cmd = mem->cmd->first;
+	while (cmd)
 	{
-		loop_heredoc(line, mem, f, heredoc_pipe);
-		close(heredoc_pipe[1]);
-		exit (1);
+		file = cmd->file->first;
+		while (file)
+		{
+			if (file->redir_type == RR_INPUT)
+			{
+				status = ft_heredoc(file, mem);
+				if (status)
+					return (status);
+			}
+			file = file->next;
+		}
+		cmd = cmd->next;
 	}
-	return (end_heredoc(pid, f, heredoc_pipe));
+	return (0);
 }

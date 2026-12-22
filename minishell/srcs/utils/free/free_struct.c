@@ -37,40 +37,23 @@ void	free_env_list(t_env_list *list)
 
 void	free_mem_no_exit(t_mem *mem)
 {
+	if (!mem)
+		return ;
 	if (mem->cmd)
-	{
-		free_cmd_no_exit(mem->cmd);
-		mem->cmd = NULL;
-	}
-	if (*(mem->buffer))
-		(*mem->buffer) = NULL;
-	return ;
+		free_cmd(mem->cmd);
+	mem->cmd = NULL;
+	free(mem->line);
+	mem->line = NULL;
+	if (mem->buffer)
+		free(*mem->buffer);
+	mem->buffer = NULL;
 }
 
 void	free_mem(t_mem *mem)
 {
-	if (mem->line)
-	{
-		free(mem->line);
-		mem->line = NULL;
-	}
-	if (mem->cmd)
-	{
-		free_cmd(mem->cmd);
-		mem->cmd = NULL;
-	}
-	if (*(mem->buffer))
-	{
-		free((*(mem->buffer)));
-		(*mem->buffer) = NULL;
-	}
-	if (mem->buffer)
-		mem->buffer = NULL;
-	if (mem->env_list)
-		free_env_list(mem->env_list);
-	if (mem->ret_list)
-		free_ret_list(mem);
-	if (mem)
-		free(mem);
-	return ;
+	if (!mem)
+		return ;
+	free_mem_no_exit(mem);
+	free_env_list(mem->env_list);
+	free(mem);
 }

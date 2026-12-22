@@ -12,20 +12,6 @@
 
 #include <minishell.h>
 
-bool	check_export_key(t_cmd_elem *elem, t_mem *mem)
-{
-	int	i;
-
-	i = 1;
-	while (elem->args[i])
-	{
-		if (!check_key(elem->args[i], mem))
-			return (false);
-		i++;
-	}
-	return (true);
-}
-
 int	len_env_list(t_mem *mem)
 {
 	int			len;

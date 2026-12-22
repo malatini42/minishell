@@ -36,13 +36,13 @@ int	ft_exec_env(t_env_list *env, t_mem *mem)
 	if (env)
 	{
 		print_tab_env(env);
-		push_ret_elem(mem, 0);
+		mem->status = 0;
 		return (0);
 	}
 	else
 	{
 		ft_putstr_fd("_=/usr/bin/env", 1);
-		push_ret_elem(mem, 0);
+		mem->status = 0;
 	}
 	return (0);
 }

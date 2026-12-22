@@ -28,7 +28,7 @@ sudo apt update && sudo apt install -y build-essential libreadline-dev
 From the repository root in the Ubuntu terminal:
 
 ~~~sh
-make -C minishell fclean all
+make -C minishell fclean all test
 ~~~
 
-The Windows-hosted WSL GitHub Actions job installs the same Ubuntu environment, then compiles the project and runs its automated checks. For graphical projects it validates the build and non-graphical tests; opening a game window still requires WSLg or another configured X server.
+The manual Windows workflow runs the same Bash comparisons and interactive tests inside WSL. Run these commands in Ubuntu, where POSIX signals and pseudo-terminals are available.

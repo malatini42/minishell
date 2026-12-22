@@ -1,17 +1,46 @@
-# minishell 📚
+# 🐚 Minishell · 42
 
-minishell - 2022 (Common Core).
-Rewrite a simple shell using bash as reference.
+**Projet du tronc commun validé à 101 % le 30 septembre 2021.**
+[Grille de correction](minishell/Minishell_grille_correction.pdf) · [Vidéo historique](https://youtu.be/950xRbIqjUo) · [Comprendre les correctifs](correctif.md)
 
-- Actual Status : validated (Linux bash compliant).
-- Result : 101% (30/09/2021)
+Que se passe-t-il entre la touche Entrée et le résultat d’une commande ? À 42, nous avons écrit un interpréteur en C pour suivre ce trajet, du premier guillemet au dernier processus.
 
-[Watch](https://youtu.be/950xRbIqjUo)
+![Session dans le Minishell historique](minishell.gif)
 
-![minishell](https://github.com/malatinipro/minishell/assets/77189438/819fa3d3-f280-445a-a36b-8f0b134f6893)
-<img width="1434" alt="norminette" src="https://github.com/malatinipro/minishell/assets/77189438/4136cb4c-9de3-49c8-aac7-19cd615477af">
-<img width="1425" alt="compilation" src="https://github.com/malatinipro/minishell/assets/77189438/0044fe6f-7461-44d3-bcde-80bed05eeb52">
+## 🚀 Lancer le shell
 
-## Windows
+Depuis la racine du dépôt, installer GNU Readline et les outils de compilation. Pour les tests, prévoir aussi Python 3.8 ou plus et Bash.
 
-Use [WSL 2 with Ubuntu 24.04](WINDOWS.md) to build and run this POSIX project on Windows.
+| Environnement | Installation |
+| --- | --- |
+| macOS avec les outils de développement Apple et Homebrew | `brew install readline python` |
+| Debian ou Ubuntu | `sudo apt install build-essential libreadline-dev python3 bash` |
+| Windows | [Installer Ubuntu dans WSL 2](WINDOWS.md) |
+
+```sh
+make -C minishell
+./minishell/minishell
+```
+
+## 🔬 Une expérience à essayer
+
+```sh
+export PRENOM=Mahaut
+echo "Bonjour $PRENOM" | tr a-z A-Z > message.txt
+cat < message.txt
+echo '$PRENOM'
+exit
+```
+
+La première commande ajoute une variable au shell. Les guillemets doubles permettent de lire sa valeur. Le tube transmet la phrase à `tr`, puis la redirection écrit le résultat dans le fichier. Les guillemets simples de la dernière commande `echo` conservent le texte littéral `$PRENOM`.
+
+## 🧪 Vérifier une modification
+
+```sh
+make -C minishell test
+make -C minishell fclean
+```
+
+Le [testeur Python](minishell/tests/test_shell.py) lance les exécutables dans un dossier temporaire et compare leur comportement. Un pseudo-terminal permet aussi de vérifier les touches de contrôle. Les workflows GitHub Actions sont à déclenchement manuel.
+
+Le périmètre couvre les commandes simples, les variables, les redirections, les tubes et sept commandes internes. Les opérateurs conditionnels, les groupes entre parenthèses et les jokers de la partie bonus restent hors de cette version.

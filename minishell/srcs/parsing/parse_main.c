@@ -41,7 +41,7 @@ int	init_parse_struct(t_parse *p, t_mem *m)
 
 int	sub_parse_line(t_mem *m, t_parse *p, char *ito)
 {
-	if (m->line[p->i] == ' ')
+	if (m->line[p->i] == ' ' || m->line[p->i] == '\t')
 	{
 		end_arg(m->buffer, p->e, m, &p->r_type);
 		p->i++;
@@ -52,14 +52,14 @@ int	sub_parse_line(t_mem *m, t_parse *p, char *ito)
 		p->i++;
 		*(m->buffer) = copy_str_in_buf((*m->buffer), "", m);
 	}
-	else if (m->line[p->i] == '$' && m->line[p->i + 1]
-		&& !(m->line[p->i + 1] == '?')
+	else if (p->r_type != RR_INPUT && m->line[p->i] == '$'
 		&& is_key_char_begin(m->line[p->i + 1]))
 		expansion_split(m, &p->i, p->e, &p->r_type);
-	else if (m->line[p->i] == '$' && m->line[p->i + 1] == '?')
+	else if (p->r_type != RR_INPUT && m->line[p->i] == '$'
+		&& m->line[p->i + 1] == '?')
 	{
 		p->i += 2;
-		ito = ft_itoa(return_last_ret(m), m);
+		ito = ft_itoa(m->status, m);
 		*(m->buffer) = copy_str_in_buf((*m->buffer), ito, m);
 		free(ito);
 	}
@@ -71,7 +71,6 @@ int	sub_parse_line(t_mem *m, t_parse *p, char *ito)
 int	parse_line(t_mem *m)
 {
 	t_parse	p;
-	int		ret;
 
 	init_parse_struct(&p, m);
 	while (m->line[p.i])
@@ -85,10 +84,14 @@ int	parse_line(t_mem *m)
 		else if (m->line[(p.i)++])
 			(*m->buffer) = copy_in_buffer((*m->buffer), m->line[p.i - 1], m);
 		if (p.error)
-			return (-1);
+			return (shell_syntax_error(m));
 	}
 	end_arg(m->buffer, p.e, m, &p.r_type);
-	if (check_parsing_end_conditions(m, &ret) < 0)
-		return (ret);
-	return (syntax_error(m));
+	if (p.r_type != R_NONE)
+		return (shell_syntax_error(m));
+	if (!p.e->args && !p.e->file->first && p.e == m->cmd->first)
+		return (1);
+	if (check_cmd(m->cmd) < 0)
+		return (shell_syntax_error(m));
+	return (0);
 }

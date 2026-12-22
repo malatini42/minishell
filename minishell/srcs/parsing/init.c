@@ -28,8 +28,6 @@ t_mem	*init_mem(char **envp, bool env_set)
 	else
 		mem->env = NULL;
 	mem->line = NULL;
-	mem->ret_list = NULL;
-	mem->env_test = NULL;
 	return (mem);
 }
 
@@ -61,7 +59,8 @@ t_cmd_elem	*init_cmd_elem(t_cmd *cmd, t_mem *mem)
 	if (!elem)
 		failure(-1, mem);
 	ft_memset(elem, 0, sizeof(t_cmd_elem));
-	elem->is_piped = false;
+	elem->pipe[0] = -1;
+	elem->pipe[1] = -1;
 	elem->args_len = 0;
 	elem->args = NULL;
 	elem->next = NULL;
@@ -70,7 +69,6 @@ t_cmd_elem	*init_cmd_elem(t_cmd *cmd, t_mem *mem)
 	if (!elem->file)
 		failure(-1, mem);
 	elem->file->first = NULL;
-	elem->is_piped = false;
 	elem->path = NULL;
 	cmd->first = elem;
 	return (elem);

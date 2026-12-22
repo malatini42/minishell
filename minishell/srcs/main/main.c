@@ -12,83 +12,67 @@
 
 #include <minishell.h>
 
-t_sig	g_sig_var;
+extern volatile sig_atomic_t	g_interrupted;
 
-void	ft_add_history(char *line)
+static int	shell_loop(t_mem *mem)
 {
-	if (line && *line)
-		add_history(line);
-	return ;
-}
+	char	*buffer;
+	char	*line;
+	t_cmd	*cmd;
 
-bool	loop_readline(char *line, t_mem *mem, char *buffer, t_cmd *cmd)
-{
 	while (true)
 	{
-		cmd = init_cmd(mem);
-		init_cmd_elem(cmd, mem);
 		buffer = NULL;
-		s_init(mem);
-		line = readline("\033[1;36muser@minishell$ \033[0m");
+		line = read_shell_line(PROMPT);
+		if (g_interrupted)
+			mem->status = 130;
+		if (!line)
+			break ;
+		if (isatty(0) && *line)
+			add_history(line);
+		cmd = init_cmd(mem);
 		define_mem(mem, cmd, line, &buffer);
-		if (line)
-		{
-			if (parse_line(mem) >= 0)
-				ft_execution(mem);
-			else if (buffer)
-				free(buffer);
-			ft_add_history(line);
-			free_mem_no_exit(mem);
-			free(line);
-			continue ;
-		}
-		ft_putstr_fd("exit\n", 1);
+		init_cmd_elem(cmd, mem);
+		mem->quotes = false;
+		if (parse_line(mem) == 0)
+			ft_execution(mem);
 		free_mem_no_exit(mem);
-		free_mem(mem);
-		exit (EXIT_SUCCESS);
 	}
-	return (true);
+	return (mem->status);
 }
 
 int	ft_read(char **envp, bool env_set)
 {
-	char	*line;
 	t_mem	*mem;
-	char	*buffer;
-	t_cmd	*cmd;
+	int		status;
 
-	buffer = NULL;
-	cmd = NULL;
 	mem = init_mem(envp, env_set);
-	line = NULL;
 	init_env_list(mem, env_set);
 	loop_for_shell_level(mem);
-	init_ret_list(mem);
-	push_ret_elem(mem, 0);
-	return (loop_readline(line, mem, buffer, cmd));
+	status = shell_loop(mem);
+	free_mem(mem);
+	return (status);
 }
 
 int	main(int argc, char **argv, char **env)
 {
-	bool	env_set;
+	int	status;
 
 	(void)argv;
-	env_set = true;
-	if (!*env)
-		env_set = false;
-	if (argc == 1)
-	{
+	if (argc != 1)
+		return (2);
+	if (isatty(0))
 		ascii_art();
-		signal(SIGINT, &s_int);
-		signal(SIGQUIT, &s_quit);
-		ft_read(env, env_set);
-	}
-	exit(EXIT_SUCCESS);
+	signal(SIGINT, s_int);
+	signal(SIGQUIT, SIG_IGN);
+	status = ft_read(env, *env != NULL);
+	if (isatty(0))
+		ft_putstr_fd("exit\n", 1);
+	return (status);
 }
 
 void	failure(int error, t_mem *mem)
 {
-	free_mem_no_exit(mem);
 	free_mem(mem);
 	ft_putstr_fd(SYS_MALLOC, 2);
 	exit(error);

@@ -24,6 +24,6 @@ int	ft_exec_pwd(t_mem *mem)
 		free(path);
 		path = NULL;
 	}
-	push_ret_elem(mem, 0);
+	mem->status = 0;
 	return (0);
 }

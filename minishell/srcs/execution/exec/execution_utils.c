@@ -29,66 +29,27 @@ int	is_builtin(char *s)
 
 int	wait_exec_cmds(t_cmd_elem *elem, t_mem *mem)
 {
-	int			ret;
-	int			status;
-	bool		prev;
+	int	status;
+	int	ret;
+	int	result;
 
-	ret = 0;
-	while (elem)
+	ret = 1;
+	while (elem && elem->pid > 0)
 	{
-		prev = prev_is_piped(elem, mem->cmd) || elem->is_piped;
-		if (((elem->args && !is_builtin(elem->args[0])) || prev) && elem->pid)
-		{
-			waitpid(elem->pid, &status, 0);
-			if (WIFEXITED(status))
-				ret = WEXITSTATUS(status);
-			push_ret_elem(mem, ret);
-		}
+		result = waitpid(elem->pid, &status, 0);
+		if (result < 0 && errno == EINTR)
+			continue ;
+		if (result < 0)
+			return (d_err_p_ret("minishell: waitpid failed\n", mem, 1, 2));
+		if (WIFEXITED(status))
+			ret = WEXITSTATUS(status);
+		else if (WIFSIGNALED(status))
+			ret = 128 + WTERMSIG(status);
 		elem = elem->next;
 	}
-	if (mem->env_test)
-	{
-		free_tab(mem->env_test);
-		mem->env_test = NULL;
-	}
+	if (isatty(0) && ret == 130)
+		ft_putstr_fd("\n", 2);
+	if (isatty(0) && ret == 131)
+		ft_putstr_fd("Quit\n", 2);
 	return (ret);
-}
-
-t_cmd_elem	*prev_is_piped(t_cmd_elem *elem, t_cmd *cmd)
-{
-	t_cmd_elem	*tmp;
-
-	tmp = cmd->first;
-	while (tmp->next && tmp->next != elem)
-		tmp = tmp->next;
-	if (tmp->is_piped && tmp->next == elem)
-		return (tmp);
-	return (NULL);
-}
-
-int	close_prev_pipe(t_cmd_elem *elem, t_cmd *cmd)
-{
-	t_cmd_elem	*tmp;
-
-	tmp = cmd->first;
-	while (tmp->next != elem)
-		tmp = tmp->next;
-	if (tmp->next == elem && tmp->is_piped)
-	{
-		close(elem->pipe[0]);
-		return (1);
-	}
-	return (-1);
-}
-
-int	close_pipes(t_cmd_elem *elem, int is_piped, t_cmd *cmd)
-{
-	if (prev_is_piped(elem, cmd))
-		close_prev_pipe(elem, cmd);
-	if (!is_piped)
-		return (1);
-	close (elem->pipe[1]);
-	if (!elem->next)
-		close (elem->pipe[0]);
-	return (1);
 }

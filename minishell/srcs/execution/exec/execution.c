@@ -12,82 +12,89 @@
 
 #include <minishell.h>
 
-int	exec_no_builtin(t_cmd_elem *elem, t_mem *mem)
+static int	parent_builtin(t_cmd_elem *cmd, t_mem *mem)
 {
-	bool		is_piped;
-	t_cmd_elem	*prev_piped;
+	int	input;
+	int	output;
+	int	status;
 
-	is_piped = setup_builtin_pipe(elem, mem, &prev_piped);
-	if (elem->redir_type != R_NONE && ft_redirection(elem, mem) == -1)
-		return (close_all_fds(mem));
-	elem->pid = 0;
-	if ((prev_piped || elem->is_piped) || (!elem->is_builtin && elem->path))
+	input = dup(0);
+	output = dup(1);
+	if (input < 0 || output < 0)
+		status = d_err_p_ret(SYS_OPEN, mem, 1, 2);
+	else
+		status = run_command(cmd, mem);
+	if (input >= 0)
+		dup2(input, 0);
+	if (output >= 0)
+		dup2(output, 1);
+	close_fd(&input);
+	close_fd(&output);
+	return (status);
+}
+
+static void	child(t_cmd_elem *cmd, t_mem *mem, int input)
+{
+	int	status;
+
+	signal(SIGINT, SIG_DFL);
+	signal(SIGQUIT, SIG_DFL);
+	signal(SIGPIPE, SIG_DFL);
+	if ((input >= 0 && dup2(input, 0) < 0)
+		|| (cmd->next && dup2(cmd->pipe[1], 1) < 0))
+		exit(1);
+	close_fd(&input);
+	close_fd(&cmd->pipe[0]);
+	close_fd(&cmd->pipe[1]);
+	status = run_command(cmd, mem);
+	free_mem(mem);
+	exit(status);
+}
+
+static int	start_pipeline(t_mem *mem)
+{
+	t_cmd_elem	*cmd;
+	int			input;
+
+	input = -1;
+	cmd = mem->cmd->first;
+	while (cmd)
 	{
-		elem->pid = fork();
-		elem->is_forked = true;
-	}
-	g_sig_var.pid = elem->pid;
-	if (elem->pid == 0)
-		child_function(elem, mem, prev_piped);
-	if (prev_piped)
-		close(prev_piped->pipe[0]);
-	if (is_piped)
-	{
-		close(elem->pipe[1]);
-		if (!elem->next)
-			close(elem->pipe[0]);
+		if (cmd->next && pipe(cmd->pipe) < 0)
+			return (close_fd(&input), d_err_p_ret(SYS_PIPE, mem, 1, 2));
+		cmd->pid = fork();
+		if (cmd->pid == 0)
+			child(cmd, mem, input);
+		close_fd(&input);
+		close_fd(&cmd->pipe[1]);
+		input = cmd->pipe[0];
+		if (cmd->pid < 0)
+			return (close_fd(&input), d_err_p_ret(SYS_FORK, mem, 1, 2));
+		cmd = cmd->next;
 	}
 	return (0);
 }
 
-int	loop_for_execution(t_cmd_elem *e, t_mem *m, int *ret)
-{
-	while (e)
-	{
-		e->path = find_exec(e, m);
-		if (!e->path && (e->args && ft_strchr(e->args[0], '/')))
-			return (-1);
-		m->found = !e->args || e->path || e->args[0][0] == '/'
-			|| e->args[0][0] == '.' || is_builtin(e->args[0]);
-		if (!m->found)
-			e->is_piped = false;
-		if (exec_no_builtin(e, m) == -1)
-			break ;
-		if (!m->found)
-		{
-			if ((!e->path || e->path[0] != '/' || e->path[0] != '.')
-				&& (e->args && !is_builtin(e->args[0])))
-				d2_err_p_ret(": command not found\n", e->args[0], m, 127);
-			else if (e->path_set == false && !is_builtin(e->args[0]))
-				d3_err(": No such file or directory\n", e->args[0], m, 1);
-		}
-		e = e->next;
-	}
-	return (*ret);
-}
-
 int	ft_execution(t_mem *mem)
 {
-	int			ret;
-	t_cmd_elem	*elem;
+	t_cmd_elem	*cmd;
+	int			status;
 
-	ret = 0;
-	check_path_set(mem);
-	elem = mem->cmd->first;
-	loop_for_execution(elem, mem, &ret);
-	ft_close_pipes(mem);
+	cmd = mem->cmd->first;
+	signal(SIGINT, SIG_IGN);
+	status = prepare_heredocs(mem);
+	if (!status && !cmd->next && (!cmd->args || is_builtin(cmd->args[0])))
+		status = parent_builtin(cmd, mem);
+	else if (!status)
+	{
+		status = start_pipeline(mem);
+		if (!status)
+			status = wait_exec_cmds(cmd, mem);
+		else
+			wait_exec_cmds(cmd, mem);
+	}
 	close_all_fds(mem);
-	ret = wait_exec_cmds(mem->cmd->first, mem);
-	loop_through_env_var(mem);
-	return (ret);
-}
-
-bool	is_file(char *path)
-{
-	struct stat	path_stat;
-
-	if (!path)
-		return (true);
-	stat(path, &path_stat);
-	return (S_ISREG(path_stat.st_mode));
+	signal(SIGINT, s_int);
+	mem->status = status;
+	return (status);
 }

@@ -15,17 +15,17 @@
 char	*expand_line(char *line, t_mem *m, int i, char *temp)
 {
 	char	*buffer;
+	t_mem	local;
 
-	buffer = (char *)malloc(sizeof(char));
-	if (!buffer)
-		failure(-1, m);
-	buffer[0] = 0;
+	local = *m;
+	m = &local;
+	buffer = ft_strdup("", m);
 	while (line[i])
 	{
 		if (line[i] == '$' && line[i + 1] == '?')
 		{
 			i += 2;
-			temp = ft_itoa(return_last_ret(m), m);
+			temp = ft_itoa(m->status, m);
 			buffer = copy_str_in_buf(buffer, temp, m);
 			free(temp);
 		}
@@ -84,7 +84,7 @@ int	add_key_no_value(char *str, t_mem *mem)
 	last->key = ft_strdup(str, mem);
 	last->value = NULL;
 	last->next = NULL;
-	last->display = NULL;
+	last->display = false;
 	tmp = mem->env_list->first;
 	if (!tmp)
 	{
@@ -95,43 +95,4 @@ int	add_key_no_value(char *str, t_mem *mem)
 		tmp = tmp->next;
 	tmp->next = last;
 	return (ret);
-}
-
-void	set_exp(t_mem *m)
-{
-	m->exp->i = 1;
-	m->exp->old_value = NULL;
-	m->exp->append = NULL;
-	m->exp->key = NULL;
-	m->exp->env_elem = NULL;
-	return ;
-}
-
-bool	check_key(char *str, t_mem *mem)
-{
-	int		i;
-
-	i = 0;
-	if (!str[i] || (!ft_isalpha(str[i]) && str[i] != '_'))
-	{
-		d5_err_p_ret("\': not a valid identifier\n", str, mem, 1);
-		return (false);
-	}
-	i++;
-	if (str[i] == '+' || str[i] == '=')
-	{
-		d5_err_p_ret("\': not a valid identifier\n", str, mem, 1);
-		return (false);
-	}
-	while (str[i] && str[i] != '+' && str[i] != '=')
-	{
-		if (!(ft_isalnum(str[i]) || str[i] == '_'))
-		{
-			fprintf(stderr, "%c\n", str[i]);
-			d5_err_p_ret("\': not a valid identifier\n", str, mem, 1);
-			return (false);
-		}
-		i++;
-	}
-	return (true);
 }

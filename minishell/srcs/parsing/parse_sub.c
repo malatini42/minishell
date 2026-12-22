@@ -22,15 +22,16 @@ char	*read_quoted(t_mem *m, int *pos, t_parse *p)
 	(*pos)++;
 	while (m->line[*pos] && m->line[*pos] != quote)
 	{
-		if (quote == '"' && m->line[p->i] == '$' && m->line[p->i + 1] == '?')
+		if (p->r_type != RR_INPUT && quote == '"'
+			&& m->line[p->i] == '$' && m->line[p->i + 1] == '?')
 		{
 			p->i += 2;
-			temp = ft_itoa(return_last_ret(m), m);
+			temp = ft_itoa(m->status, m);
 			*(m->buffer) = copy_str_in_buf((*m->buffer), temp, m);
 			free(temp);
 		}
 		else if (m->line[*pos] == '$' && quote == '"'
-			&& is_key_char_begin(m->line[p->i + 1]))
+			&& p->r_type != RR_INPUT && is_key_char_begin(m->line[p->i + 1]))
 			quote_expand(m, pos);
 		else
 			*(m->buffer) = copy_in_buffer(*(m->buffer), m->line[(*pos)++], m);
@@ -85,15 +86,14 @@ t_cmd_elem	*push_cmd(t_cmd *cmd, t_mem *mem)
 	new->args_len = 0;
 	new->pid = 0;
 	new->next = NULL;
-	new->is_piped = false;
 	new->redir_type = R_NONE;
 	new->path = NULL;
-	new->path_set = true;
+	new->pipe[0] = -1;
+	new->pipe[1] = -1;
 	new->file = (t_file_list *)malloc(sizeof(t_file_list));
-	if (!new)
+	if (!new->file)
 		failure(-1, mem);
 	new->file->first = NULL;
-	new->is_forked = false;
 	tmp = cmd->first;
 	while (tmp->next)
 		tmp = tmp->next;

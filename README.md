@@ -41,6 +41,6 @@ make -C minishell test
 make -C minishell fclean
 ```
 
-Le [testeur Python](minishell/tests/test_shell.py) lance les exécutables dans un dossier temporaire et compare leur comportement. Un pseudo-terminal permet aussi de vérifier les touches de contrôle. Les workflows GitHub Actions sont à déclenchement manuel.
+Le [testeur Python](minishell/tests/test_shell.py) lance les exécutables dans un dossier temporaire et compare leur comportement. La suite comprend 116 comparaisons avec Bash et 13 contrôles propres au projet, dont le [statut de `exit` selon la version de Bash](correctif.md#6-comparer-deux-versions-de-bash). Un pseudo-terminal permet aussi de vérifier les touches de contrôle. Les workflows GitHub Actions sont à déclenchement manuel.
 
 Le périmètre couvre les commandes simples, les variables, les redirections, les tubes et sept commandes internes. Les opérateurs conditionnels, les groupes entre parenthèses et les jokers de la partie bonus restent hors de cette version.

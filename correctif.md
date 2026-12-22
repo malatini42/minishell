@@ -65,7 +65,7 @@ Une commande interne seule comme `cd` peut modifier le parent. Dans `cd folder |
 
 ## 4. Tester le clavier et les erreurs
 
-Le [testeur](minishell/tests/test_shell.py) compare le code de sortie, les octets écrits en sortie standard, la présence d’un diagnostic et les fichiers produits. Le texte exact des diagnostics dépend du système. Neuf contrôles spécifiques couvrent les arguments invalides de `exit`, la reprise après une faute de syntaxe et `SHLVL`.
+Le [testeur](minishell/tests/test_shell.py) compare le code de sortie, les octets écrits en sortie standard, la présence d’un diagnostic et les fichiers produits. Le texte exact des diagnostics dépend du système. Treize contrôles spécifiques couvrent les arguments invalides de `exit`, la reprise après une faute de syntaxe et `SHLVL`.
 
 | Geste dans un pseudo-terminal | Résultat attendu |
 | --- | --- |
@@ -79,3 +79,38 @@ Le fils annonce qu’il est prêt avant l’envoi du signal. Le test vide aussi 
 ## 5. Relire le projet avec la grille de 42
 
 La [grille conservée](minishell/Minishell_grille_correction.pdf) guide les essais. Pour une nouvelle évaluation, vérifier dans le sujet de la promotion les fonctions autorisées, notamment `mkstemp`, `lseek` et le mécanisme `rl_event_hook` de GNU Readline. Norminette signale la déclaration et la définition du même indicateur global `volatile sig_atomic_t`. Le gestionnaire de SIGINT signale l’interruption et écrit un saut de ligne. Readline rafraîchit l’affichage en dehors du gestionnaire.
+
+## 6. Comparer deux versions de Bash
+
+Essaie cette séquence dans Minishell.
+
+```sh
+exit 1 2
+echo $?
+echo survivor
+```
+
+La commande reçoit trop d’arguments. Le shell signale l’erreur et continue
+à lire la ligne suivante. Bash 3.2.57 sur macOS affiche `1`, tandis que
+Bash 5.3.3 sur Alpine Linux affiche `2`. Minishell conserve le statut `1`
+sur les deux plateformes, comme dans la version du projet avant cette correction.
+
+Auparavant, le test déduisait la valeur attendue de la version de Bash
+installée. Une même compilation pouvait donc réussir sur Mac et échouer
+sur une machine Linux plus récente.
+
+```python
+# Avant, le statut de référence changeait selon le poste.
+"exit 1 2\necho $?"
+
+# Après, on compare la poursuite de l’exécution avec Bash.
+"exit 1 2\necho survivor"
+
+# On vérifie séparément le choix du projet pour quatre listes d’arguments.
+script = "exit " + args + "\necho $?\necho survivor"
+assert run([SHELL], script, root) == (0, b"1\nsurvivor\n", True, {})
+```
+
+Dans le dernier test, `0` est le statut du dernier `echo`. La sortie
+`1` est le statut de la commande `exit` refusée. Le booléen confirme
+qu’un diagnostic a été écrit sur la sortie d’erreur.

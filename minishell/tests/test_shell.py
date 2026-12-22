@@ -22,7 +22,7 @@ CASES = [
     "true", "false", "false\necho $?", 'false\necho "status=$?"',
     "false\n\nexit", "false | true", "true | false", "true | echo OK",
     "exit 12 | echo OK", "echo hi | exit 12", "exit 42", "exit +42", "exit -1",
-    "exit 256", "exit 257", "exit 1 2\necho $?", "exit 9223372036854775807",
+    "exit 256", "exit 257", "exit 1 2\necho survivor", "exit 9223372036854775807",
     "exit -9223372036854775808", "exit 0\necho unreachable",
     "not_a_minishell_command", "not_a_minishell_command | cat", "true | no_command",
     "/missing/minishell-binary", "/bin/echo direct", "./plain", "./missing", "./",
@@ -153,13 +153,18 @@ def main():
                 failures.append((script[:70], str(expected)[:115], str(actual)[:115]))
         for arg in ("+", "-", "no", "9223372036854775808", "-9223372036854775809"):
             assert run([SHELL], "exit " + arg, root) == (2, b"", True, {})
+        # Bash 3.2 and 5.3 disagree on the status of an extra argument.
+        # Keep the original school shell contract and test recovery separately.
+        for args in ("1 2", "0 0", "-1 extra", "+42 1 2"):
+            script = "exit " + args + "\necho $?\necho survivor"
+            assert run([SHELL], script, root) == (0, b"1\nsurvivor\n", True, {})
         recovery = "echo > | cat\necho $?\necho survivor"
         assert run([SHELL], recovery, root) == (0, b"2\nsurvivor\n", True, {})
         for env, level in (({}, b"1"), ({"SHLVL": "5"}, b"6"), ({"SHLVL": "x"}, b"1")):
             assert run([SHELL], "echo $SHLVL", root, env) == (0, level + b"\n", False, {})
     if failures:
         raise AssertionError(failures)
-    print(f"{len(CASES)} Bash comparisons and 9 shell-specific checks passed", flush=True)
+    print(f"{len(CASES)} Bash comparisons and 13 shell-specific checks passed", flush=True)
     terminal()
     print("Interactive Ctrl-C, Ctrl-\\ and Ctrl-D passed")
 
